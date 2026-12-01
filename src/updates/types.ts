@@ -12,6 +12,11 @@ export type UpdateConfig = {
   package: string;
   /** Stable URL of version.json. */
   manifestUrl: string;
+  /**
+   * Резервные адреса того же манифеста: сервер по IP и GitHub-зеркало.
+   * Порядок = приоритет. `manifestUrl` остаётся первым адресом.
+   */
+  manifestUrls?: string[];
   /** Public key that signs update manifests for this app. */
   publicKey: UpdateKey;
 };

@@ -1,0 +1,6 @@
+{
+  "name": "alarm",
+  "version": "0.1.0",
+  "description": "Будильник приёма лекарств: AlarmManager, foreground service, полноэкранный сигнал",
+  "private": true
+}

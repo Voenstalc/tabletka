@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   vibrationEnabled: true,
   notificationsEnabled: true,
+  alarmEnabled: true,
 };
 
 export const DEFAULT_LOW_STOCK_DAYS = 3;

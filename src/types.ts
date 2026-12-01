@@ -79,6 +79,8 @@ export type Settings = {
   soundEnabled: boolean;
   vibrationEnabled: boolean;
   notificationsEnabled: boolean;
+  /** Звонить будильником с полноэкранным сигналом вместо обычного уведомления. */
+  alarmEnabled: boolean;
 };
 
 export type NotificationMapEntry = {

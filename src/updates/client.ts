@@ -35,11 +35,41 @@ function parseToken(body: string): string {
 export async function fetchManifest(
   timeoutMs = MANIFEST_FETCH_TIMEOUT_MS
 ): Promise<UpdateManifest> {
-  const manifestUrl = UPDATE_CONFIG.manifestUrl;
-  if (!manifestUrl) {
+  const urls = (
+    UPDATE_CONFIG.manifestUrls?.length
+      ? UPDATE_CONFIG.manifestUrls
+      : [UPDATE_CONFIG.manifestUrl]
+  )
+    .map((url) => url.trim())
+    .filter(Boolean);
+  if (!urls.length) {
     throw new UpdateError('invalid', 'Адрес сервера обновлений не настроен.');
   }
 
+  let last: unknown = null;
+  for (const url of urls) {
+    try {
+      return await fetchSourceManifest(url, timeoutMs);
+    } catch (error) {
+      last = error;
+      if (__DEV__) console.warn('update: source failed', url, error);
+    }
+  }
+
+  if (last instanceof UpdateError && last.code !== 'network') {
+    throw last;
+  }
+  throw new UpdateError(
+    'network',
+    'Сервер обновлений недоступен. Проверьте подключение к интернету.'
+  );
+}
+
+/** One source: fetch, verify the signature, validate the payload. */
+async function fetchSourceManifest(
+  manifestUrl: string,
+  timeoutMs: number
+): Promise<UpdateManifest> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;

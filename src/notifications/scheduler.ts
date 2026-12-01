@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { addDays, addMinutes } from 'date-fns';
-import type { Medication, NotificationMapEntry, Settings } from '@/types';
+import type { Medication, Settings } from '@/types';
 import { MAX_SCHEDULED_NOTIFICATIONS, NOTIFICATION_WINDOW_DAYS } from '@/constants/schedule';
 import { expandMedication } from '@/lib/schedule';
 import { formatNumber, formatTime, dateKey } from '@/lib/date';
@@ -19,6 +19,12 @@ import {
   prepareNotifications,
 } from '@/notifications/setup';
 import { isLowStock } from '@/lib/stock';
+import {
+  cancelAllDoseAlarms,
+  cancelDoseAlarm,
+  isAlarmAvailable,
+  scheduleDoseAlarm,
+} from '@/alarm';
 
 type PlannedDose = { med: Medication; date: Date };
 
@@ -61,6 +67,11 @@ function doseContent(
   };
 }
 
+/** Будильник доступен только в Android-сборке и включён в настройках. */
+function nativeAlarmsEnabled(settings: Settings): boolean {
+  return Platform.OS === 'android' && settings.alarmEnabled && isAlarmAvailable;
+}
+
 export async function cancelAllNotifications(): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -74,6 +85,7 @@ export async function cancelDoseNotifications(
   medicationId: string,
   scheduledAt: string
 ): Promise<void> {
+  await cancelDoseAlarm(medicationId, scheduledAt);
   const map = await loadNotificationMap();
   const entries = map.filter(
     (entry) =>
@@ -103,7 +115,58 @@ export async function cancelLowStockNotifications(medicationId: string): Promise
 }
 
 /**
- * Пересоздаёт все запланированные уведомления на 30 дней вперёд.
+ * Обычное уведомление — запасной путь, если будильник выключен или недоступен.
+ */
+async function scheduleDoseNotification(
+  med: Medication,
+  fireAt: Date,
+  scheduledAt: Date,
+  settings: Settings,
+  repeat: boolean
+): Promise<boolean> {
+  try {
+    const notificationId = await Notifications.scheduleNotificationAsync({
+      content: doseContent(med, scheduledAt, settings, repeat),
+      trigger: dateTrigger(fireAt, channelIdFor(settings)),
+    });
+    await addNotificationEntries([
+      {
+        id: makeId('notif'),
+        medicationId: med.id,
+        scheduledAt: scheduledAt.toISOString(),
+        kind: repeat ? 'repeat' : 'main',
+        notificationId,
+        createdAt: Date.now(),
+      },
+    ]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Один сигнал: нативный будильник, при неудаче — обычное уведомление. */
+async function scheduleDose(
+  med: Medication,
+  fireAt: Date,
+  scheduledAt: Date,
+  settings: Settings,
+  repeat: boolean,
+  native: boolean
+): Promise<boolean> {
+  if (native) {
+    const scheduled = await scheduleDoseAlarm(
+      med,
+      { at: fireAt, scheduledAt, repeat },
+      settings
+    );
+    if (scheduled) return true;
+  }
+  return scheduleDoseNotification(med, fireAt, scheduledAt, settings, repeat);
+}
+
+/**
+ * Пересоздаёт все запланированные напоминания на 30 дней вперёд.
  * Вызывается при запуске приложения, изменении лекарств/настроек и в фоне.
  */
 export async function rescheduleAllNotifications(
@@ -112,6 +175,7 @@ export async function rescheduleAllNotifications(
   now: number = Date.now()
 ): Promise<void> {
   await cancelAllNotifications();
+  await cancelAllDoseAlarms();
   lastRescheduleAt = Date.now();
   if (!settings.notificationsEnabled) return;
 
@@ -131,55 +195,25 @@ export async function rescheduleAllNotifications(
   }
   planned.sort((a, b) => a.date.getTime() - b.date.getTime());
 
+  const native = nativeAlarmsEnabled(settings);
   const repeatCutoff = addDays(new Date(now), 3).getTime();
-  const entries: NotificationMapEntry[] = [];
   let budget = MAX_SCHEDULED_NOTIFICATIONS;
 
   for (const { med, date } of planned) {
     if (budget <= 0) break;
     if (date.getTime() <= now) continue;
 
-    try {
-      const notificationId = await Notifications.scheduleNotificationAsync({
-        content: doseContent(med, date, settings),
-        trigger: dateTrigger(date, channelIdFor(settings)),
-      });
-      entries.push({
-        id: makeId('notif'),
-        medicationId: med.id,
-        scheduledAt: date.toISOString(),
-        kind: 'main',
-        notificationId,
-        createdAt: Date.now(),
-      });
-      budget -= 1;
-    } catch {
-      continue;
-    }
+    const main = await scheduleDose(med, date, date, settings, false, native);
+    if (!main) continue;
+    budget -= 1;
 
     if (settings.repeatReminder && date.getTime() <= repeatCutoff && budget > 0) {
-      const repeatDate = addMinutes(date, settings.repeatMinutes);
-      try {
-        const repeatId = await Notifications.scheduleNotificationAsync({
-          content: doseContent(med, date, settings, true),
-          trigger: dateTrigger(repeatDate, channelIdFor(settings)),
-        });
-        entries.push({
-          id: makeId('notif'),
-          medicationId: med.id,
-          scheduledAt: date.toISOString(),
-          kind: 'repeat',
-          notificationId: repeatId,
-          createdAt: Date.now(),
-        });
-        budget -= 1;
-      } catch {
-        // ignore single notification failures
-      }
+      const repeatAt = addMinutes(date, settings.repeatMinutes);
+      const repeat = await scheduleDose(med, repeatAt, date, settings, true, native);
+      if (repeat) budget -= 1;
     }
   }
 
-  await addNotificationEntries(entries);
   lastRescheduleAt = Date.now();
 }
 
@@ -191,6 +225,14 @@ export async function scheduleSnooze(
   await cancelDoseNotifications(med.id, scheduledAt);
   if (!settings.notificationsEnabled) return;
   const fireDate = new Date(Date.now() + Math.max(1, settings.snoozeMinutes) * 60 * 1000);
+  if (nativeAlarmsEnabled(settings)) {
+    const scheduled = await scheduleDoseAlarm(
+      med,
+      { at: fireDate, scheduledAt: new Date(scheduledAt), snooze: true },
+      settings
+    );
+    if (scheduled) return;
+  }
   try {
     const notificationId = await Notifications.scheduleNotificationAsync({
       content: {

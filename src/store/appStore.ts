@@ -129,6 +129,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     soundEnabled: true,
     vibrationEnabled: true,
     notificationsEnabled: true,
+    alarmEnabled: true,
   },
   notificationPermission: false,
 

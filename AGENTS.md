@@ -1,5 +1,33 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Об этом проекте
+
+«Таблетка» — напоминания о лекарствах. Офлайн, данные в SQLite, аудитория —
+пожилые люди: крупные элементы, высокий контраст, простые формулировки.
+
+- Пакет `ru.tabletka.app`, Expo SDK 58, Expo Router, версия в `app.json`
+  (сейчас `0.2.2`, versionCode 4).
+- Полный обзор, сборка релиза и публикация — `../AGENTS.md` и
+  `D:\Мои проекты\Обновления\AGENTS.md`.
+
+Правила, которые легко нарушить:
+
+- **Не править `android/`**: каталог генерируется. Нативные изменения — через
+  `app.json`, `plugins/*.js` и локальный модуль `modules/alarm`, затем
+  `npx expo prebuild`.
+- **Релиз собирается не здесь**, а скриптом
+  `Обновления\tools\build_tabletka.ps1` в короткую копию `D:\b`: AGP/NDK
+  падают на кириллице в пути.
+- **EAS для релизов не используем** — там другой keystore, обновления
+  перестанут ставиться.
+- Смена `package` или ключа подписи = переустановка с потерей данных.
+- При релизе поднимать `version` **и** `versionCode`; канал только `stable`.
+- Клиент обновлений (`src/updates/`) не менять в одностороннем порядке:
+  формат манифеста и проверки описаны в `Обновления\docs\spec.md`.
+- Данные не покидают устройство. Сеть — только проверка обновлений.
+- Обязательные проверки перед сдачей задачи: `npx tsc --noEmit`, `npx expo lint`,
+  `npm test`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

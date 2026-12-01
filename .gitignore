@@ -42,3 +42,7 @@ dist-check/
 # generated native folders
 /ios
 /android
+
+# local Expo modules: gradle cache and build output
+modules/*/android/.gradle/
+modules/*/android/build/

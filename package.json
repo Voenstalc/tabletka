@@ -1,6 +1,6 @@
 {
   "name": "tabletka",
-  "version": "0.2.2",
+  "version": "0.3.4",
   "main": "index.js",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/logic.test.ts tests/updates.test.ts",
+    "test": "node --import tsx --test tests/logic.test.ts tests/updates.test.ts tests/alarm.test.ts",
     "lint": "expo lint"
   },
   "dependencies": {
@@ -47,3 +47,4 @@
     "typescript": "~6.0.3"
   }
 }
+

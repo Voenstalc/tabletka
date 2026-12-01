@@ -19,6 +19,12 @@ import {
   requestNotificationPermission,
 } from '@/notifications/setup';
 import { scheduleTestNotification } from '@/notifications/scheduler';
+import {
+  getAlarmStatus,
+  openFullScreenIntentSettings,
+  scheduleTestAlarm,
+  type AlarmStatus,
+} from '@/alarm';
 import { pickBackupFile, shareBackup } from '@/services/backup';
 import { useAppStore } from '@/store/appStore';
 import { useUpdateStore } from '@/updates/store';
@@ -131,6 +137,7 @@ export default function SettingsScreen() {
   const updateAvailable = updateStatus === 'available' || updateStatus === 'ready';
 
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
+  const [alarmStatus, setAlarmStatus] = useState<AlarmStatus | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -142,6 +149,13 @@ export default function SettingsScreen() {
         })
         .catch(() => {
           if (mounted) setExactAlarm(true);
+        });
+      void getAlarmStatus()
+        .then((value) => {
+          if (mounted) setAlarmStatus(value);
+        })
+        .catch(() => {
+          if (mounted) setAlarmStatus(null);
         });
     };
     update();
@@ -189,6 +203,33 @@ export default function SettingsScreen() {
     } catch (error) {
       Alert.alert('Не удалось', errorText(error));
     }
+  };
+
+  const toggleAlarm = async (value: boolean) => {
+    if (!value) {
+      await updateSettings({ alarmEnabled: false });
+      return;
+    }
+    const granted = await ensurePermission();
+    await updateSettings({ alarmEnabled: granted, notificationsEnabled: granted });
+  };
+
+  const onTestAlarm = async () => {
+    const granted = await ensurePermission();
+    if (!granted) return;
+    await updateSettings({ notificationsEnabled: true, alarmEnabled: true });
+    const started = await scheduleTestAlarm();
+    if (!started) {
+      Alert.alert(
+        'Будильник недоступен',
+        'В этой сборке нет нативного будильника. Останется обычное уведомление.'
+      );
+      return;
+    }
+    Alert.alert(
+      'Проверка будильника',
+      'Через 5 секунд зазвонит сигнал. Он будет звучать 15 секунд или до нажатия кнопки.'
+    );
   };
 
   const onExport = async () => {
@@ -392,6 +433,47 @@ export default function SettingsScreen() {
         )}
       </Card>
 
+      {Platform.OS === 'android' && alarmStatus?.supported && (
+        <>
+          <SectionTitle title="Будильник" />
+          <Group>
+            <Item
+              icon="alarm-outline"
+              title="Звонить как будильник"
+              description="Громкий сигнал на весь экран, пока не отметите приём"
+              right={
+                <Switch
+                  value={settings.alarmEnabled}
+                  onValueChange={(value) => void toggleAlarm(value)}
+                  trackColor={{ true: colors.primary, false: colors.border }}
+                  thumbColor={colors.white}
+                />
+              }
+            />
+            <Item
+              icon="expand-outline"
+              title="Полноэкранные уведомления"
+              description={
+                alarmStatus?.fullScreenIntent
+                  ? 'Разрешены — экран загорится сам'
+                  : 'Не разрешены — экран может не включиться'
+              }
+              right={
+                alarmStatus?.fullScreenIntent ? (
+                  <Badge label="есть" tone="success" small />
+                ) : (
+                  <LinkButton
+                    title="Разрешить"
+                    onPress={() => void openFullScreenIntentSettings()}
+                  />
+                )
+              }
+              last
+            />
+          </Group>
+        </>
+      )}
+
       {Platform.OS === 'android' && (
         <Card style={styles.optionsCard}>
           <View style={styles.optionHeader}>
@@ -413,6 +495,16 @@ export default function SettingsScreen() {
             {exactAlarm && <Badge label="есть" tone="success" small />}
           </View>
         </Card>
+      )}
+
+      {Platform.OS === 'android' && alarmStatus?.supported && (
+        <BigButton
+          title="Проверить будильник"
+          icon="alarm-outline"
+          variant="secondary"
+          onPress={() => void onTestAlarm()}
+          style={styles.testButton}
+        />
       )}
 
       <BigButton
