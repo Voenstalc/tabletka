@@ -563,7 +563,7 @@ export default function SettingsScreen() {
         <Item
           icon="information-circle-outline"
           title={`Таблетка ${Constants.expoConfig?.version ?? '0.1.0'}`}
-          description="Все данные хранятся только на этом телефоне. Приложение не отправляет их в интернет."
+          description="Лекарства и история хранятся на телефоне. В интернет уходят только проверка обновлений и отметки приёма — если включено наблюдение."
         />
         <Item
           icon="cloud-download-outline"

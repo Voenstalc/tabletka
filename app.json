@@ -2,7 +2,7 @@
   "expo": {
     "name": "Таблетка",
     "slug": "tabletka",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tabletka",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "ru.tabletka.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

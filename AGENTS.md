@@ -6,7 +6,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 пожилые люди: крупные элементы, высокий контраст, простые формулировки.
 
 - Пакет `ru.tabletka.app`, Expo SDK 58, Expo Router, версия в `app.json`
-  (сейчас `0.4.0`, versionCode 10).
+  (сейчас `0.4.1`, versionCode 11).
 - Полный обзор, сборка релиза и публикация — `../AGENTS.md` и
   `D:\Мои проекты\Обновления\AGENTS.md`.
 
