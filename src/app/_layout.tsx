@@ -10,6 +10,7 @@ import { BigButton } from '@/components/BigButton';
 import { colors, spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/appStore';
 import { useUpdateStore } from '@/updates/store';
+import { useWatchStore } from '@/watch/store';
 import {
   rescheduleAllNotifications,
   shouldRescheduleNotifications,
@@ -45,6 +46,17 @@ export default function RootLayout() {
     if (!ready) return;
     void startUpdates();
   }, [ready, startUpdates]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void (async () => {
+      await useWatchStore.getState().init();
+      if (!useWatchStore.getState().token) return;
+      // Отметки, сделанные до запуска, тоже должны дойти до наблюдателя.
+      const { pushToday } = await import('@/watch/push');
+      await pushToday().catch(() => undefined);
+    })();
+  }, [ready]);
 
   useEffect(() => {
     const timer = setInterval(() => tick(), 30000);

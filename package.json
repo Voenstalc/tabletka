@@ -1,6 +1,6 @@
 {
   "name": "tabletka",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "main": "index.js",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/logic.test.ts tests/updates.test.ts tests/alarm.test.ts",
+    "test": "node --import tsx --test tests/logic.test.ts tests/updates.test.ts tests/alarm.test.ts tests/watch.test.ts",
     "lint": "expo lint"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "expo-linking": "~58.0.17",
     "expo-notifications": "~58.1.9",
     "expo-router": "~58.0.32",
+    "expo-secure-store": "~58.0.3",
     "expo-sharing": "~58.0.23",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
@@ -47,4 +48,3 @@
     "typescript": "~6.0.3"
   }
 }
-

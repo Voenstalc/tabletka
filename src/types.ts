@@ -81,6 +81,8 @@ export type Settings = {
   notificationsEnabled: boolean;
   /** Звонить будильником с полноэкранным сигналом вместо обычного уведомления. */
   alarmEnabled: boolean;
+  /** Делиться отметками приёма с наблюдателями (включается вручную). */
+  watchShareEnabled: boolean;
 };
 
 export type NotificationMapEntry = {

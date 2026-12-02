@@ -107,6 +107,19 @@ async function loadSnapshot(profileId: string): Promise<{ meds: Medication[]; ev
   return { meds, events };
 }
 
+/**
+ * Отправка отметок наблюдателям. Ошибка сети не должна мешать приёму
+ * лекарства: молчим и попробуем в следующий раз.
+ */
+async function syncWatch(): Promise<void> {
+  try {
+    const { pushToday } = await import('@/watch/push');
+    await pushToday();
+  } catch {
+    // нет сети или наблюдение выключено — не страшно
+  }
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Не удалось запустить приложение. Попробуйте перезапустить.';
@@ -130,6 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     vibrationEnabled: true,
     notificationsEnabled: true,
     alarmEnabled: true,
+    watchShareEnabled: false,
   },
   notificationPermission: false,
 
@@ -168,6 +182,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await prepareNotifications(settings).catch(() => undefined);
       await rescheduleAllNotifications(meds, settings).catch(() => undefined);
       await registerBackgroundRefresh();
+      void syncWatch();
     } catch (error) {
       set({ error: errorMessage(error), initializing: false, ready: false });
     }
@@ -192,6 +207,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       events: snapshot.events,
       now: Date.now(),
     });
+    void syncWatch();
   },
 
   refreshPermission: async () => {
@@ -345,6 +361,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         ),
       });
     }
+    void syncWatch();
   },
 
   skipDose: async (medicationId, scheduledAt) => {
@@ -371,6 +388,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!active) return;
     const snapshot = await loadSnapshot(active.id);
     set({ meds: snapshot.meds, events: snapshot.events });
+    void syncWatch();
   },
 
   undoDose: async (medicationId, scheduledAt) => {
@@ -387,6 +405,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const snapshot = await loadSnapshot(active.id);
     set({ meds: snapshot.meds, events: snapshot.events });
     await rescheduleAllNotifications(snapshot.meds, get().settings).catch(() => undefined);
+    void syncWatch();
   },
 
   snoozeDose: async (medicationId, scheduledAt) => {
@@ -423,6 +442,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     await prepareNotifications(settings).catch(() => undefined);
     await rescheduleAllNotifications(get().meds, settings).catch(() => undefined);
     set({ notificationPermission: await hasNotificationPermission() });
+    if (partial.watchShareEnabled) void syncWatch();
   },
 
   seedDemo: async () => {

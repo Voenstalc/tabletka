@@ -328,6 +328,17 @@ export default function SettingsScreen() {
         />
       </Group>
 
+      <SectionTitle title="Наблюдение" />
+      <Group>
+        <Item
+          icon="people-outline"
+          title="Родственники"
+          description="Связать два телефона и смотреть отметки приёма"
+          onPress={() => router.push('/watch')}
+          last
+        />
+      </Group>
+
       <SectionTitle title="Напоминания" />
       <Group>
         <Item

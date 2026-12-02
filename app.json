@@ -2,7 +2,7 @@
   "expo": {
     "name": "Таблетка",
     "slug": "tabletka",
-    "version": "0.3.4",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tabletka",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "ru.tabletka.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -60,7 +60,8 @@
       ["./plugins/withAndroidBuildPaths", { "buildStagingDirectory": "D:/t" }],
       "./plugins/withReleaseSigning",
       "./plugins/withReleaseBuildSafety",
-      "./plugins/withAlarmSystem"
+      "./plugins/withAlarmSystem",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
